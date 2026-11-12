@@ -4,15 +4,16 @@ from importlib.metadata import version
 
 from battery_sim.battery import TOLERANCE_MWH, BatterySpec, BatteryState
 from battery_sim.intervals import Interval
-from battery_sim.ledger import DEGRADATION, Line, Summary
+from battery_sim.ledger import DEGRADATION, SHORTFALL, Line, Summary
 from battery_sim.market import Infeasible, Market, Violation
-from battery_sim.offers import Awards, Offers, Prices, Segment, clear_energy
-from battery_sim.sim import Result, run, step
+from battery_sim.offers import Awards, Offers, Prices, Segment, clear_energy, clear_reserves
+from battery_sim.sim import Policy, Result, run, step
 
 __version__ = version("battery-sim")
 
 __all__ = [
     "DEGRADATION",
+    "SHORTFALL",
     "TOLERANCE_MWH",
     "Awards",
     "BatterySpec",
@@ -22,6 +23,7 @@ __all__ = [
     "Line",
     "Market",
     "Offers",
+    "Policy",
     "Prices",
     "Result",
     "Segment",
@@ -29,6 +31,7 @@ __all__ = [
     "Violation",
     "__version__",
     "clear_energy",
+    "clear_reserves",
     "run",
     "step",
 ]

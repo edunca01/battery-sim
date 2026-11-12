@@ -9,9 +9,15 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
 
-# The one kind the library writes itself. It is a cost of using the battery, not cash from the
+ENERGY = "energy"
+
+# The one cost the library writes itself. It is a cost of using the battery, not cash from the
 # market, and is never added to market revenue.
 DEGRADATION = "degradation"
+
+# Written when an award was reduced to what the battery could deliver. It records the part not
+# delivered and carries no money: the award that remains is what the market lines settle.
+SHORTFALL = "shortfall"
 
 
 @dataclass(frozen=True, slots=True)

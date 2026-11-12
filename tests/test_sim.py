@@ -213,6 +213,14 @@ class Capped:
             return (Violation("the market's cap (MW)", abs(awards.energy_mw), self.cap_mw),)
         return ()
 
+    def power(self, awards: Awards, prices: Prices) -> float:
+        return awards.energy_mw
+
+    def curtail(
+        self, spec: BatterySpec, state: BatteryState, awards: Awards, prices: Prices
+    ) -> Awards:
+        return Awards(min(max(awards.energy_mw, -self.cap_mw), self.cap_mw))
+
     def settle(self, awards: Awards, prices: Prices) -> tuple[Line, ...]:
         lines = EnergyOnly().settle(awards, prices)
         mwh = abs(awards.energy_mw) * prices.interval.hours
@@ -238,6 +246,19 @@ def test_the_core_follows_whatever_market_it_is_given(
     assert [line.kind for line in result.ledger] == ["energy", "fee", DEGRADATION]
     assert result.summary().market_revenue == pytest.approx(5.0 * 50.0 - 5.0)
     assert result.summary().degradation == pytest.approx(-25.0)
+
+
+def test_the_core_checks_what_a_market_curtails(spec: BatterySpec) -> None:
+    # This market reduces to its own cap and no further: the battery still cannot deliver it.
+    market = Capped(cap_mw=30.0, fee_per_mwh=1.0)
+    low = BatteryState(t=T0, soc_mwh=12.0)
+    with pytest.raises(Infeasible, match="below its minimum"):
+        step(spec, low, Offers.schedule(NOW, 40.0), Prices(NOW, 50.0), market, policy="curtail")
+    state = BatteryState(t=T0, soc_mwh=100.0)
+    _, lines = step(
+        spec, state, Offers.schedule(NOW, 40.0), Prices(NOW, 50.0), market, policy="curtail"
+    )
+    assert [line.kind for line in lines] == ["energy", "fee", "shortfall", DEGRADATION]
 
 
 def test_the_core_names_no_market() -> None:

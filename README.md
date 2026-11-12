@@ -4,9 +4,9 @@ A deterministic simulator of a grid battery in a market that co-optimizes energy
 ancillary services in real time. The first market is ERCOT after its real-time
 co-optimization (RTC+B) went live on 2025-12-05.
 
-> **Status: early development.** The battery, an energy-only market and the simulator's core
-> are in place and tested. ERCOT's five ancillary-service products, the two-settlement
-> ledger and a demo on committed public prices follow.
+> **Status: early development.** The battery, the simulator's core and ERCOT's real-time
+> market (energy and five ancillary services) are in place and tested. Day-ahead positions
+> and a demo on committed public prices follow.
 
 ## What works today
 
@@ -39,8 +39,30 @@ result.ledger  # one line per interval, product and kind
 result.summary()  # market revenue $6012.50 and degradation -$225.00, never summed
 ```
 
-An award the battery cannot deliver raises `Infeasible`; nothing is clipped. Every equation
-and simplification is in [docs/MODEL.md](docs/MODEL.md).
+With ancillary services, in ERCOT's real-time market:
+
+```python
+from battery_sim import Interval, step
+from battery_sim.markets import ErcotRtcb
+
+now = Interval(start, timedelta(minutes=15))
+offers = Offers.schedule(now, 20, {"REGUP": 30, "ECRS": 20})  # MW of energy and of each service
+prices = Prices(
+    now,
+    energy=50.0,  # $/MWh
+    reserves={"REGUP": 8.0, "ECRS": 6.0},  # $/MW per hour
+    deployment={"REGUP": 0.2},  # a fifth of the Reg-Up was called as energy
+)
+state, lines = step(spec, state, offers, prices, ErcotRtcb())
+```
+
+Holding a service reserves power and the stored energy to sustain it: 30 minutes for
+regulation and RRS, 1 hour for ECRS, 4 hours for Non-Spin, each cited to ERCOT's Nodal
+Protocols in the model document.
+
+Awards the battery cannot deliver raise `Infeasible`. With `policy="curtail"` they are reduced
+in a stated order and every reduction is written to the ledger; nothing is ever clipped
+silently. Every equation, rule and simplification is in [docs/MODEL.md](docs/MODEL.md).
 
 ## What it is for
 
