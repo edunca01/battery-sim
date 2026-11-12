@@ -43,10 +43,22 @@ class Market(Protocol):
         """What a price-taker's offers are awarded at the realised prices."""
         ...
 
+    def power(self, awards: Awards, prices: Prices) -> float:
+        """The net grid power the awards result in (MW, positive discharging): the base point
+        and whatever energy the market called from the reserves held."""
+        ...
+
     def violations(
         self, spec: BatterySpec, state: BatteryState, awards: Awards, hours: float
     ) -> tuple[Violation, ...]:
         """Rules of this market the awards break, beyond the battery's own limits."""
+        ...
+
+    def curtail(
+        self, spec: BatterySpec, state: BatteryState, awards: Awards, prices: Prices
+    ) -> Awards:
+        """The awards reduced, in the market's stated order, to what the battery can deliver.
+        Never more of anything than was awarded."""
         ...
 
     def settle(self, awards: Awards, prices: Prices) -> tuple[Line, ...]:
