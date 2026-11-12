@@ -1,8 +1,8 @@
 """ERCOT's real-time market after real-time co-optimization (RTC+B, live 2025-12-05): energy
 and five ancillary services awarded together, in real time.
 
-Every rule here is cited in `docs/MODEL.md` to ERCOT's Nodal Protocols. Day-ahead positions
-are not here yet: each award settles at the real-time price.
+Every rule here is cited in `docs/MODEL.md` to ERCOT's Nodal Protocols. A day-ahead position
+is financial: it changes no real-time award, and real time pays only the difference from it.
 """
 
 from __future__ import annotations
@@ -147,16 +147,21 @@ class ErcotRtcb:
                 mwh -= award * duration
         return kept
 
-    def settle(self, awards: Awards, prices: Prices) -> tuple[Line, ...]:
+    def settle(self, awards: Awards, prices: Prices, position: Awards) -> tuple[Line, ...]:
         start, hours = prices.interval.start, prices.interval.hours
-        lines = list(energy_line(awards, prices))
+        lines = list(energy_line(awards, prices, position))
+        for product in position.reserves:
+            if product not in PRODUCTS:
+                raise ValueError(f"{product!r} in a position is not a product of this market")
         for product in PRODUCTS:
             mw = awards.reserves.get(product, 0.0)
-            if mw == 0:
-                continue
-            held, price = mw * hours, prices.reserves[product]
-            lines.append(Line(start, hours, product, CAPACITY, held, price, held * price))
-            called = _direction(product) * held * prices.deployment.get(product, 0.0)
+            beyond = (mw - position.reserves.get(product, 0.0)) * hours
+            if beyond != 0:
+                if product not in prices.reserves:
+                    raise ValueError(f"{product} is held in a position but has no realised price")
+                price = prices.reserves[product]
+                lines.append(Line(start, hours, product, CAPACITY, beyond, price, beyond * price))
+            called = _direction(product) * mw * hours * prices.deployment.get(product, 0.0)
             if called != 0:
                 lines.append(
                     Line(

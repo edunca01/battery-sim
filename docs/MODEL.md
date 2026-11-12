@@ -21,7 +21,8 @@ Said first, because it bounds every number the library produces.
 - **Dispatch inside the settlement interval.** ERCOT dispatches about every five minutes and
   settles every fifteen. The simulator holds one award and one price per interval (see ERCOT
   real time, rule 3).
-- **Day-ahead positions.** Not yet: every award settles at the real-time price.
+- **Day-ahead feasibility.** A day-ahead position is financial: it is not checked against
+  the battery (see Day ahead).
 - **Set point deviation charges** and performance tests for ancillary services.
 
 ## Conventions
@@ -188,6 +189,37 @@ services then keep what the remaining power and stored energy allow in the order
 power and room allow. The order is the simulator's choice, not an ERCOT rule: ERCOT's
 dispatch would choose by price.
 
+## Day ahead: two settlements
+
+Capacity and energy can be sold in an earlier market and settled twice.
+
+1. **Day ahead.** `day_ahead(offers, prices, market)` clears each hour's offers at the
+   day-ahead prices, exactly as real-time offers clear. It returns the positions taken and
+   their ledger lines, of kind `day-ahead energy` and `day-ahead capacity`: MW x hours x the
+   day-ahead price. *Protocols 4.6.4.1.1 (ancillary services: the day-ahead clearing price
+   times the MW awarded, per hour).*
+2. **Real time.** Each real-time interval carries the position that covers it
+   (`with_positions`: an hourly position applies to every interval inside its hour). Real time
+   pays only the difference:
+
+   ```
+   energy     (real-time base point - day-ahead energy) x h x real-time energy price
+   capacity   (real-time award - day-ahead award) x h x real-time price of the service
+   ```
+
+   *Protocols 6.7.2.1(1)(a) (ancillary-service imbalance) and 6.6.3.1 (energy).* ERCOT's
+   imbalance also nets self-arranged quantities and trades, which the simulator does not have.
+
+A position is financial. It reserves nothing in the battery, is not checked against stored
+energy when it is taken, and changes no real-time award. What the battery does not deliver
+is bought back at the real-time price: there is no other charge (ERCOT real time, rule 6).
+With no position, the real-time lines are simply the award times the price.
+
+Worked hour: 40 MW of energy sold day-ahead at $60 and 20 MW of Reg-Up at $10 pay $2,400 and
+$200. If real time then awards 30 MW at $50 and 25 MW of Reg-Up at $8, each quarter-hour
+settles (30 - 40) x 0.25 x $50 = -$125 and (25 - 20) x 0.25 x $8 = +$10. Asserted in
+`tests/test_positions.py`.
+
 ## The ledger
 
 One line per (interval, product, kind), omitted when its quantity is zero. Each line carries
@@ -195,8 +227,9 @@ the quantity and the price that produced its amount.
 
 | Product | Kind | Quantity | Price | Amount |
 |---|---|---|---|---|
-| `energy` | `energy` | `p * h` MWh, negative when charging | the interval's price | quantity x price |
-| a reserve | `capacity` | `MW * h` held | the product's price, $/MW per hour | quantity x price |
+| `energy` | `energy` | `(p - position) * h` MWh, negative when charging or buying back | the interval's price | quantity x price |
+| a reserve | `capacity` | `(MW held - position) * h` | the product's price, $/MW per hour | quantity x price |
+| `energy` or a reserve | `day-ahead energy`, `day-ahead capacity` | MW sold x h | the day-ahead price | quantity x price |
 | a reserve | `deployment` | MWh called, negative for a downward reserve | the interval's energy price | quantity x price |
 | any | `shortfall` | the part of an award not delivered (`curtail`) | 0 | 0 |
 | `battery` | `degradation` | net MWh discharged | `throughput_cost_per_mwh` | -(quantity x price) |

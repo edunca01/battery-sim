@@ -221,8 +221,8 @@ class Capped:
     ) -> Awards:
         return Awards(min(max(awards.energy_mw, -self.cap_mw), self.cap_mw))
 
-    def settle(self, awards: Awards, prices: Prices) -> tuple[Line, ...]:
-        lines = EnergyOnly().settle(awards, prices)
+    def settle(self, awards: Awards, prices: Prices, position: Awards) -> tuple[Line, ...]:
+        lines = EnergyOnly().settle(awards, prices, position)
         mwh = abs(awards.energy_mw) * prices.interval.hours
         fee = Line(
             start=prices.interval.start,

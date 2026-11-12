@@ -10,11 +10,12 @@ from battery_sim.market import Violation
 from battery_sim.offers import Awards, Offers, Prices, clear_energy, clear_reserves
 
 
-def energy_line(awards: Awards, prices: Prices) -> tuple[Line, ...]:
-    """The base point's energy at the interval's price; nothing when the battery is idle."""
-    if awards.energy_mw == 0:
+def energy_line(awards: Awards, prices: Prices, position: Awards) -> tuple[Line, ...]:
+    """The base point's energy beyond the position, at the interval's price; nothing when
+    there is no difference."""
+    mwh = (awards.energy_mw - position.energy_mw) * prices.interval.hours
+    if mwh == 0:
         return ()
-    mwh = awards.energy_mw * prices.interval.hours
     return (
         Line(
             start=prices.interval.start,
@@ -56,5 +57,7 @@ class EnergyOnly:
     ) -> Awards:
         return Awards(within_power_bounds(spec, state, awards.energy_mw, prices.interval.hours))
 
-    def settle(self, awards: Awards, prices: Prices) -> tuple[Line, ...]:
-        return energy_line(awards, prices)
+    def settle(self, awards: Awards, prices: Prices, position: Awards) -> tuple[Line, ...]:
+        if position.reserves:
+            raise ValueError("this market has no reserves: a position cannot hold one")
+        return energy_line(awards, prices, position)

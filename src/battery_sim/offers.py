@@ -30,9 +30,29 @@ class Segment:
 
 
 @dataclass(frozen=True, slots=True)
+class Awards:
+    """What cleared. `energy_mw` is the base point: positive discharges, negative charges.
+    `reserves` is the MW held for each reserve product awarded."""
+
+    energy_mw: float
+    reserves: Mapping[str, float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "reserves", dict(self.reserves))
+        if not math.isfinite(self.energy_mw):
+            raise ValueError(f"an awarded power must be finite, got {self.energy_mw!r}")
+        for product, mw in self.reserves.items():
+            if not (math.isfinite(mw) and mw >= 0):
+                raise ValueError(f"an award of {product} must not be negative, got {mw!r}")
+
+
+@dataclass(frozen=True, slots=True)
 class Offers:
     """One interval's offers: `sell` energy to discharge, `buy` energy to charge, and
     `reserves`, the capacity offered for each reserve product.
+
+    `position` is what was already sold for this interval in an earlier market (day-ahead):
+    it changes no award, only what the awards are settled against.
 
     Every bid to buy must be priced below every offer to sell, so no price clears both and the
     battery is never asked to charge and discharge in one interval.
@@ -42,6 +62,7 @@ class Offers:
     sell: tuple[Segment, ...] = ()
     buy: tuple[Segment, ...] = ()
     reserves: Mapping[str, tuple[Segment, ...]] = field(default_factory=dict)
+    position: Awards = field(default_factory=lambda: Awards(0.0))
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "reserves", {k: tuple(v) for k, v in self.reserves.items()})
@@ -111,18 +132,6 @@ class Prices:
             cls(i, p)
             for i, p in zip(Interval.sequence(start, length, len(energy)), energy, strict=True)
         ]
-
-
-@dataclass(frozen=True, slots=True)
-class Awards:
-    """What cleared. `energy_mw` is the base point: positive discharges, negative charges.
-    `reserves` is the MW held for each reserve product awarded."""
-
-    energy_mw: float
-    reserves: Mapping[str, float] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "reserves", dict(self.reserves))
 
 
 def clear_energy(offers: Offers, price: float) -> float:
