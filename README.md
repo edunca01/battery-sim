@@ -4,11 +4,45 @@ A deterministic simulator of a grid battery in a market that co-optimizes energy
 ancillary services in real time. The first market is ERCOT after its real-time
 co-optimization (RTC+B) went live on 2025-12-05.
 
-> **Status: scaffold.** Nothing is simulated yet. The battery and an energy-only market come
-> first, then ERCOT's five ancillary-service products, the settlement ledger and a demo on
-> committed public prices.
+> **Status: early development.** The battery, an energy-only market and the simulator's core
+> are in place and tested. ERCOT's five ancillary-service products, the two-settlement
+> ledger and a demo on committed public prices follow.
 
-## What it will do
+## What works today
+
+```python
+from datetime import UTC, datetime, timedelta
+
+from battery_sim import BatterySpec, BatteryState, Offers, Prices, run
+from battery_sim.markets import EnergyOnly
+
+spec = BatterySpec(
+    p_discharge_max_mw=100,
+    p_charge_max_mw=100,
+    e_max_mwh=200,
+    soc_min_mwh=10,
+    soc_max_mwh=190,
+    eta_charge=0.9,
+    eta_discharge=0.9,
+    throughput_cost_per_mwh=5,
+)
+start = datetime(2026, 1, 1, tzinfo=UTC)
+hour = timedelta(hours=1)
+state = BatteryState(t=start, soc_mwh=100)
+
+offers = Offers.schedules(start, hour, [-20, 0, 45])  # MW: charge, hold, discharge
+prices = Prices.series(start, hour, [15.5, 30.0, 140.5])  # $/MWh, as realised
+
+result = run(spec, state, offers, prices, EnergyOnly())
+result.soc  # (118.0, 118.0, 68.0) MWh
+result.ledger  # one line per interval, product and kind
+result.summary()  # market revenue $6012.50 and degradation -$225.00, never summed
+```
+
+An award the battery cannot deliver raises `Infeasible`; nothing is clipped. Every equation
+and simplification is in [docs/MODEL.md](docs/MODEL.md).
+
+## What it is for
 
 Given a battery, the offers submitted for each interval and the prices that were then
 realised, it returns the awards, the state-of-charge path and a settlement ledger. It is a
