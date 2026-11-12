@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+build/
+dist/
+
+# Secrets and local env
+.env
+.env.*
+.envrc
+*.pem
+*.key
+
+# Local runs
+/runs/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
