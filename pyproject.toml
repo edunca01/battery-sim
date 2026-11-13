@@ -1,6 +1,6 @@
 [project]
 name = "battery-sim"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "A deterministic simulator of a grid battery in a market that co-optimizes energy and ancillary services in real time"
 readme = "README.md"
 requires-python = ">=3.12"
