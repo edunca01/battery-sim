@@ -70,6 +70,9 @@ side of it; that is absorbed, and anything further out is a violation.
 `throughput_cost_per_mwh`. Charging costs nothing more: a cycle is charged for once, on its
 way out.
 
+**Shortfalls** of a run are counted in `summary()`: the number of awards reduced under
+`curtail`. A backtest run under `strict` has none by construction.
+
 **Equivalent full cycles** of a run are the energy drawn from the battery,
 `discharged / eta_discharge`, divided by the usable window `soc_max_mwh - soc_min_mwh`.
 
@@ -272,6 +275,25 @@ Reg-Down are called, so the battery delivers 20 + 6 - 5 = 21 MW.
 Stored energy ends at 100 - 5.25 / 0.9 = 94.17 MWh. Feasibility: upward power 70 of 100 MW;
 stored energy needed (5 + 30 x 0.5 + 20 x 1) / 0.9 = 44.4 of 90 MWh available. Asserted in
 `tests/test_ercot_rtcb.py`, with one case per feasibility rule under each policy.
+
+## Checked against a linear program
+
+`tests/lp.py` states the battery and the ERCOT real-time rules of this document as a linear
+program and solves it for the best schedule over a day of the sample prices. It shares no
+code with the simulator. The tests then give that schedule to the simulator under `strict`:
+it must be accepted, and the ledger (market revenue plus degradation) must equal the
+program's objective. A rule that the simulator and this document state differently would
+fail one of the two.
+
+The program is solved with nothing called from the services, and on limits 0.001 MW or MWh
+inside the battery's, so that the solver's tolerance cannot place the schedule outside them.
+
+## The demo
+
+`make demo` settles a fixed clock schedule against three days of ERCOT prices committed in
+`samples/` (their source is in `samples/README.md`): energy sold day-ahead for the evening,
+then the whole plan in real time. The battery and the schedule are illustrative and chosen
+by hand; the output is an example of a settlement, not a result.
 
 ## Determinism and resuming
 
