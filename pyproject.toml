@@ -15,6 +15,7 @@ dev = [
   "mypy>=1.10",
   "pre-commit>=3.7",
   "hypothesis>=6.100",
+  "scipy>=1.13",
 ]
 
 [build-system]
@@ -37,7 +38,7 @@ ignore = ["PLR2004", "S101"]
 python_version = "3.12"
 strict = true
 warn_unreachable = true
-files = ["src", "tests"]
+files = ["src", "tests", "examples"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

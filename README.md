@@ -6,7 +6,7 @@ co-optimization (RTC+B) went live on 2025-12-05.
 
 > **Status: early development.** The battery, the simulator's core and ERCOT's real-time
 > market (energy and five ancillary services, with day-ahead positions settled against real
-> time) are in place and tested. A demo on committed public prices follows.
+> time) are in place and tested, with a demo on committed public prices. Not yet released.
 
 ## What works today
 
@@ -63,6 +63,41 @@ Protocols in the model document.
 Awards the battery cannot deliver raise `Infeasible`. With `policy="curtail"` they are reduced
 in a stated order and every reduction is written to the ledger; nothing is ever clipped
 silently. Every equation, rule and simplification is in [docs/MODEL.md](docs/MODEL.md).
+
+## Demo
+
+`make demo` settles a fixed, hand-chosen schedule against three days of real ERCOT prices
+(`samples/`): energy sold day-ahead for the evening, then energy and all five services in
+real time.
+
+```
+ERCOT HB_NORTH, 2026-07-14 05:00 to 2026-07-17 05:00 UTC
+Illustrative battery: 100 MW / 200 MWh, fixed clock schedule, no optimizer
+
+$            day-ahead     real time
+energy       12,658.28    -14,518.60
+REGUP             0.00        732.27
+RRS               0.00         74.50
+ECRS              0.00        137.30
+NSPIN             0.00        213.70
+REGDN             0.00       -685.28
+total        12,658.28    -14,046.10
+```
+
+It loses money, and that is the point of showing it: the schedule ignores prices, the days
+were mild, and the simulator has no strategy to flatter. It reports what the offers earned.
+
+## How it is checked
+
+- **By hand:** one worked interval per ledger kind and per feasibility rule, in the model
+  document and asserted in the tests.
+- **By property:** for any battery and any offers, stored energy stays inside the battery,
+  energy is conserved through the efficiencies, the ledger equals awards times prices, and a
+  run split anywhere and resumed is the same run.
+- **By an independent linear program:** the best schedule over a day of the sample prices,
+  solved from the model document with no shared code, is accepted by the simulator and
+  settles to the program's objective.
+- **By bytes:** the same inputs give the same output on Linux, macOS and Windows.
 
 ## What it is for
 

@@ -48,6 +48,7 @@ class Summary:
     charged_mwh: float
     discharged_mwh: float
     equivalent_full_cycles: float
+    shortfalls: int  # ledger lines of kind `shortfall`: awards reduced under `curtail`
 
 
 def market_revenue(ledger: Iterable[Line]) -> float:

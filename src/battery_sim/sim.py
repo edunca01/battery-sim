@@ -157,6 +157,7 @@ class Result:
             charged_mwh=self.final.charged_mwh - self.initial.charged_mwh,
             discharged_mwh=discharged,
             equivalent_full_cycles=discharged / self.spec.eta_discharge / self.spec.usable_mwh,
+            shortfalls=sum(line.kind == SHORTFALL for line in self.ledger),
         )
 
     def to_json(self) -> str:
