@@ -61,6 +61,7 @@ class Market(Protocol):
         Never more of anything than was awarded."""
         ...
 
-    def settle(self, awards: Awards, prices: Prices) -> tuple[Line, ...]:
-        """The ledger lines the awards earn at the realised prices."""
+    def settle(self, awards: Awards, prices: Prices, position: Awards) -> tuple[Line, ...]:
+        """The ledger lines the awards earn at the realised prices, settled against what was
+        already sold for the interval (`position`): only the difference is paid here."""
         ...

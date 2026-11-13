@@ -5,8 +5,8 @@ ancillary services in real time. The first market is ERCOT after its real-time
 co-optimization (RTC+B) went live on 2025-12-05.
 
 > **Status: early development.** The battery, the simulator's core and ERCOT's real-time
-> market (energy and five ancillary services) are in place and tested. Day-ahead positions
-> and a demo on committed public prices follow.
+> market (energy and five ancillary services, with day-ahead positions settled against real
+> time) are in place and tested. A demo on committed public prices follows.
 
 ## What works today
 

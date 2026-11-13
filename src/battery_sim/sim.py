@@ -108,7 +108,7 @@ def step(  # noqa: PLR0913  (the five things an interval needs, and how to treat
     soc = spec.soc_after(state.soc_mwh, p_mw, hours)
     discharged = max(p_mw, 0.0) * hours
     charged = max(-p_mw, 0.0) * hours
-    lines = market.settle(awards, prices) + _shortfalls(cleared, awards, interval)
+    lines = market.settle(awards, prices, offers.position) + _shortfalls(cleared, awards, interval)
     if discharged > 0 and spec.throughput_cost_per_mwh > 0:
         lines += (
             Line(
