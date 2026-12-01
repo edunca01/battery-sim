@@ -17,4 +17,4 @@ The library reads no network and stores nothing: it has no deployment of its own
 
 ## Supported versions
 
-`main`, until the first tagged release.
+The latest tagged release, and `main`.
