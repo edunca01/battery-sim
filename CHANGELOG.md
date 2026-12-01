@@ -6,7 +6,7 @@ alters any ledger for the same inputs is at least a minor version and is listed 
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-11-12
+## [0.1.0] - 2026-11-23
 
 The first release: a deterministic simulator of a grid battery as a price-taker in ERCOT's
 real-time market after RTC+B, with day-ahead positions.

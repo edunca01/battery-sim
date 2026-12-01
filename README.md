@@ -142,5 +142,10 @@ make setup    # uv sync and git hooks
 make check    # lint, types and tests; offline
 ```
 
+## Contributions
+
+This is a portfolio project and does not take pull requests. You are welcome to fork it.
+Report security issues privately: [SECURITY.md](SECURITY.md).
+
 MIT license. A change that alters any ledger for the same inputs is at least a minor version
 and is named in the changelog.
